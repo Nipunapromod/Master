@@ -1,0 +1,27 @@
+/* ============================================================================
+   A/L Mastermind: late-loading polish styles
+   Loaded at the end of <body>, after Tailwind's generated CSS, so these
+   rules keep winning ties against utility classes (as they did inline).
+   ============================================================================ */
+
+/* Polish: visual hierarchy, safe-area support, and interaction quality */
+        :root { --app-viewport-height: 100dvh; }
+        * { scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+        body { min-height: var(--app-viewport-height); }
+        #mobile-bottom-nav { padding-left: max(.5rem, env(safe-area-inset-left)); padding-right: max(.5rem, env(safe-area-inset-right)); }
+        #mobile-bottom-nav .mobile-tab-btn { min-height: 48px; border-radius: .9rem; transition: transform .16s ease, background .16s ease; }
+        #mobile-bottom-nav .mobile-tab-btn:active { transform: scale(.96); }
+        #mobile-bottom-nav .mobile-tab-btn.text-brand-400 { background: rgba(139,92,246,.10); }
+        .v7-command-item { display:flex; align-items:center; gap:.75rem; width:100%; text-align:left; padding:.75rem .8rem; border-radius:.8rem; color:#cbd5e1; }
+        .v7-command-item:hover, .v7-command-item.active { background:#1e293b; color:#fff; }
+        .v7-command-icon { width:2rem; height:2rem; border-radius:.65rem; display:grid; place-items:center; background:rgba(139,92,246,.10); color:#a78bfa; flex:none; }
+        .v7-toast { pointer-events:auto; border:1px solid rgba(71,85,105,.8); background:rgba(15,23,42,.96); backdrop-filter:blur(14px); border-radius:1rem; padding:.8rem .9rem; box-shadow:0 16px 40px rgba(0,0,0,.35); animation:v7ToastIn .22s ease-out; }
+        @keyframes v7ToastIn { from { opacity:0; transform:translateY(-8px) scale(.98); } to { opacity:1; transform:none; } }
+        @media (max-width: 767px) {
+            #network-status-badge { display:none !important; }
+            #app-toast-stack { top: max(.75rem, env(safe-area-inset-top)); right:.75rem; }
+            #command-palette-panel { margin-top:4vh; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .v7-toast { animation:none; }
+        }
