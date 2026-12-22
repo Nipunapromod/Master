@@ -1,0 +1,190 @@
+/* ============================================================================
+   A/L Mastermind: motion and interaction layer
+   Loaded last (after Tailwind's generated CSS). Every rule here belongs to the
+   motion engine in assets/js/motion.js, assets/js/visuals.js or
+   assets/js/focus-timer.js. Reduced-motion rules are at the bottom.
+   ============================================================================ */
+
+:root {
+    --mx-ease-out: cubic-bezier(.22, 1, .36, 1);
+    --mx-ease-in: cubic-bezier(.4, 0, 1, 1);
+    --mx-ease-spring: cubic-bezier(.34, 1.4, .5, 1);
+}
+
+/* ---- Smoothness: the old gradient-text animation repainted every brand label
+        on every frame. A still gradient looks the same and scrolls cleanly. ---- */
+.text-brand-400, .mm-gradient-text { animation: none !important; }
+/* The ambient background used two very large layers with a 34px blur filter, redrawn on every
+   animation frame. Eased radial gradients give the same soft glow with no filter, on a much
+   smaller surface, so scrolling and transitions stay smooth. */
+/* Glass blur is kept on overlays (modals, toasts, bottom bar) where it blurs real content. On
+   the header, sidebar and dashboard cards it only re-blurred a soft gradient on every frame. */
+header, aside, main .bg-slate-900, main .bg-slate-950, main .bg-slate-900\/80, main .bg-slate-950\/90, main .bg-slate-900.border,
+main .bg-slate-950.border, main .mm-glass, main .tracker-hero { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body::before, body::after {
+    inset: -12%;
+    filter: none !important;
+    background:
+        radial-gradient(circle 30vmax at 15% 33%, rgba(139, 92, 246, .17) 0, rgba(139, 92, 246, .10) 30%, rgba(139, 92, 246, .035) 65%, rgba(139, 92, 246, 0) 100%),
+        radial-gradient(circle 26vmax at 78% 64%, rgba(34, 211, 238, .10) 0, rgba(34, 211, 238, .06) 30%, rgba(34, 211, 238, .02) 65%, rgba(34, 211, 238, 0) 100%),
+        radial-gradient(circle 22vmax at 56% 4%, rgba(59, 130, 246, .12) 0, rgba(59, 130, 246, .07) 30%, rgba(59, 130, 246, .025) 65%, rgba(59, 130, 246, 0) 100%);
+}
+
+::selection { background: rgba(139, 92, 246, .38); color: #fff; }
+button:not(:disabled):active { scale: .97; transition: scale .09s ease; }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(139, 92, 246, .16); transition: box-shadow .25s ease, border-color .25s ease; }
+
+/* ---- Numbers: fixed-width digits so nothing jitters while values count ---- */
+#cd-days, #cd-hours, #cd-minutes, #cd-seconds,
+#stat-maths-avg, #stat-chemistry-avg, #stat-physics-avg, #est-z-score, #z-percentile,
+#task-stat-total, #task-stat-pending, #task-stat-done, #mx-focus-time, #mx-focus-pill-time { font-variant-numeric: tabular-nums; }
+/* The constant bobbing of the countdown is replaced by a tick whenever a digit changes. */
+#cd-days, #cd-hours, #cd-minutes, #cd-seconds { animation: none !important; }
+#cd-days.mx-tick, #cd-hours.mx-tick, #cd-minutes.mx-tick, #cd-seconds.mx-tick { animation: mx-tick .34s var(--mx-ease-out) both !important; }
+@keyframes mx-tick { from { opacity: .3; transform: translateY(-16%); } to { opacity: 1; transform: none; } }
+
+/* ---- Entrances ---- */
+.mx-reveal { opacity: 0; transform: translateY(14px); transition: opacity .5s var(--mx-ease-out), transform .6s var(--mx-ease-out); }
+.mx-reveal.mx-in { opacity: 1; transform: none; }
+.mx-enter { animation: mx-enter .34s var(--mx-ease-out) both; }
+html[data-mx-dir="back"] .mx-enter { animation-name: mx-enter-back; }
+@keyframes mx-enter { from { opacity: 0; transform: translate3d(22px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes mx-enter-back { from { opacity: 0; transform: translate3d(-22px, 0, 0); } to { opacity: 1; transform: none; } }
+.mx-rise { animation: mx-rise .56s var(--mx-ease-out) both; animation-delay: calc(var(--i, 0) * 55ms); }
+@keyframes mx-rise { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.992); } to { opacity: 1; transform: none; } }
+
+/* ---- Tab transitions (View Transitions API). Names are only attached while a
+        transition runs, so nothing is permanently promoted to its own layer. ---- */
+html[data-mx-dir] main#main-content { view-transition-name: mx-pane; }
+html[data-mx-dir] .mx-glider-desktop { view-transition-name: mx-glider-d; }
+html[data-mx-dir] .mx-glider-mobile { view-transition-name: mx-glider-m; }
+html[data-mx-dir="forward"] { --mx-shift: 26px; }
+html[data-mx-dir="back"] { --mx-shift: -26px; }
+::view-transition-group(*) { animation-duration: .44s; animation-timing-function: var(--mx-ease-out); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(mx-glider-d), ::view-transition-new(mx-glider-d),
+::view-transition-old(mx-glider-m), ::view-transition-new(mx-glider-m) { animation: none; mix-blend-mode: normal; height: 100%; }
+::view-transition-old(mx-pane) { animation: mx-vt-out .2s var(--mx-ease-in) both; }
+::view-transition-new(mx-pane) { animation: mx-vt-in .44s var(--mx-ease-out) both; }
+@keyframes mx-vt-out { to { opacity: 0; transform: translate3d(calc(var(--mx-shift, 0px) * -.5), 0, 0); } }
+@keyframes mx-vt-in { from { opacity: 0; transform: translate3d(var(--mx-shift, 0px), 0, 0); } }
+
+/* ---- Sliding navigation indicator ---- */
+.mx-glider { position: absolute; left: 0; top: 0; z-index: 0; margin: 0 !important; pointer-events: none; opacity: 0;
+    width: var(--gw, 0); height: var(--gh, 0); transform: translate3d(var(--gx, 0), var(--gy, 0), 0);
+    transition: transform .5s var(--mx-ease-spring), width .35s var(--mx-ease-out), height .35s var(--mx-ease-out), opacity .2s ease; will-change: transform; }
+.mx-glider.is-placed { opacity: 1; }
+.mx-glider-desktop { border-radius: .75rem; background: linear-gradient(135deg, #7c3aed, #4f46e5); box-shadow: 0 8px 22px rgba(79, 70, 229, .28); }
+.mx-glider-mobile { border-radius: .9rem; background: rgba(139, 92, 246, .12); box-shadow: inset 0 1px 0 rgba(196, 181, 253, .18); }
+.mx-glider-on .tab-btn.bg-brand-600 { background: transparent !important; box-shadow: none !important; }
+.mx-glider-on #mobile-bottom-nav .mobile-tab-btn.text-brand-400 { background: transparent !important; }
+.mx-glider-on .tab-btn, .mx-glider-on .mobile-tab-btn { z-index: 1; }
+
+/* ---- Pointer feedback ---- */
+.mx-ripple-wrap { position: absolute; inset: 0; margin: 0 !important; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.mx-ripple { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 70%); transform: scale(0); animation: mx-ripple .62s var(--mx-ease-out) forwards; }
+@keyframes mx-ripple { to { transform: scale(1); opacity: 0; } }
+.mx-glow { position: fixed; left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; pointer-events: none; z-index: 9999; opacity: 0;
+    background: radial-gradient(circle, rgba(139, 92, 246, .11), transparent 68%); transition: opacity .3s ease; will-change: transform; }
+.mx-glow.on { opacity: .9; }
+.mx-tilting { transform: perspective(820px) rotateX(var(--mx-rx, 0deg)) rotateY(var(--mx-ry, 0deg)) translateY(-3px) !important;
+    transition: transform .14s linear, box-shadow .3s ease, border-color .3s ease !important; }
+
+/* ---- Header gains depth once the page scrolls ---- */
+header { transition: box-shadow .35s ease; }
+html[data-mx-scrolled] header { box-shadow: 0 12px 34px rgba(2, 6, 23, .6); }
+
+/* ---- Loading skeleton ---- */
+.mx-skeleton { position: relative; overflow: hidden; border-radius: .75rem; background: rgba(30, 41, 59, .55); border: 1px solid rgba(51, 65, 85, .5); }
+.mx-skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(100deg, transparent 20%, rgba(148, 163, 184, .14) 50%, transparent 80%); animation: mx-sheen 1.3s ease-in-out infinite; }
+@keyframes mx-sheen { to { transform: translateX(100%); } }
+
+/* ---- Completion ring on the Up next card ---- */
+.mx-ring { position: relative; width: 3.25rem; height: 3.25rem; flex-shrink: 0; }
+.mx-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.mx-ring-track { fill: none; stroke: rgba(148, 163, 184, .16); stroke-width: 3.4; }
+.mx-ring-bar { fill: none; stroke: url(#mx-ring-grad); stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 1s var(--mx-ease-out); }
+.mx-ring-label { position: absolute; inset: 0; display: grid; place-items: center; font-size: .6875rem; font-weight: 800; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+
+/* ---- Subject trend lines ---- */
+.mx-spark-host { position: relative; }
+.mx-spark { position: absolute; right: 1.25rem; bottom: 2.95rem; width: 92px; height: 34px; pointer-events: none; }
+.mx-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mx-spark-line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: mx-draw 1s var(--mx-ease-out) .1s forwards; }
+.mx-spark-area { opacity: 0; animation: mx-fade-in .8s ease .45s forwards; }
+.mx-spark-dot { fill: currentColor; transform-box: fill-box; transform-origin: center; animation: mx-dot-pop .45s var(--mx-ease-spring) .9s both; }
+.mx-spark-ping { fill: none; stroke: currentColor; stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; animation: mx-ping 1.8s ease-out 1.3s 2 both; }
+.mx-spark-flat { stroke: currentColor; stroke-opacity: .28; stroke-width: 1.4; stroke-dasharray: 3 4; stroke-linecap: round; }
+@keyframes mx-draw { to { stroke-dashoffset: 0; } }
+@keyframes mx-fade-in { to { opacity: 1; } }
+@keyframes mx-dot-pop { from { transform: scale(0); } }
+@keyframes mx-ping { 0% { opacity: .7; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+
+/* ---- Canvases ---- */
+#mx-fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9998; }
+#mx-neural { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+#auth-screen > div { z-index: 1; }
+
+/* ---- AI coach ---- */
+.mx-msg-in { animation: mx-msg .42s var(--mx-ease-out) both; }
+@keyframes mx-msg { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.985); } }
+#ai-loading:not(.hidden) { animation: mx-msg .3s var(--mx-ease-out) both; }
+#ai-loading #ai-loader-text { background: linear-gradient(90deg, #64748b 0%, #e2e8f0 50%, #64748b 100%); background-size: 220% 100%;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: mx-text-sheen 1.8s linear infinite; }
+@keyframes mx-text-sheen { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+/* ---- Focus timer ---- */
+.mx-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1rem; background: rgba(2, 6, 23, .74);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity .28s ease, visibility 0s linear .28s; }
+.mx-modal.open { opacity: 1; visibility: visible; transition: opacity .28s ease; }
+.mx-panel { display: grid; gap: 1rem; width: min(100%, 24rem); padding: 1.25rem 1.25rem 1.5rem; border: 1px solid rgba(129, 140, 248, .25); border-radius: 1.5rem;
+    background: linear-gradient(150deg, rgba(30, 41, 59, .96), rgba(15, 23, 42, .96)); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 60px rgba(124, 58, 237, .12);
+    transform: translateY(18px) scale(.965); transition: transform .42s var(--mx-ease-spring); }
+.mx-modal.open .mx-panel { transform: none; }
+.mx-panel-head { display: flex; align-items: center; justify-content: space-between; }
+.mx-panel-head h2 { font-size: 1rem; font-weight: 800; color: #fff; }
+.mx-icon-btn { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .75rem; color: #94a3b8; background: rgba(15, 23, 42, .8); border: 1px solid rgba(51, 65, 85, .9); transition: color .2s, border-color .2s; }
+.mx-icon-btn:hover { color: #e2e8f0; border-color: rgba(129, 140, 248, .5); }
+.mx-icon-btn[aria-pressed="false"] { color: #64748b; }
+.mx-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; padding: .25rem; border-radius: .9rem; background: rgba(2, 6, 23, .7); border: 1px solid rgba(51, 65, 85, .8); }
+.mx-seg button { padding: .5rem .25rem; border-radius: .65rem; font-size: .75rem; font-weight: 700; color: #94a3b8; transition: color .2s, background .25s var(--mx-ease-out), box-shadow .25s; }
+.mx-seg button[aria-pressed="true"] { color: #fff; background: linear-gradient(135deg, #7c3aed, #4f46e5); box-shadow: 0 6px 18px rgba(79, 70, 229, .3); }
+.mx-dial { position: relative; width: min(100%, 15rem); aspect-ratio: 1; margin: 0 auto; }
+.mx-dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.mx-dial-track { fill: none; stroke: rgba(148, 163, 184, .14); stroke-width: 7; }
+.mx-dial-bar { fill: none; stroke: url(#mx-dial-grad); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; transition: stroke-dashoffset .3s linear; filter: drop-shadow(0 0 6px rgba(139, 92, 246, .55)); }
+.mx-dial-text { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.mx-dial-text #mx-focus-time { font-size: 3rem; font-weight: 900; letter-spacing: -.02em; line-height: 1; color: #fff; }
+.mx-dial-text #mx-focus-label { margin-top: .4rem; font-size: .75rem; font-weight: 700; color: #94a3b8; }
+.mx-next { min-height: 1rem; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: #94a3b8; }
+.mx-actions { display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.mx-btn { padding: .7rem 1.1rem; border-radius: .9rem; font-size: .8125rem; font-weight: 800; color: #e2e8f0; background: rgba(15, 23, 42, .9); border: 1px solid rgba(71, 85, 105, .9); transition: border-color .2s; }
+.mx-btn:hover { border-color: rgba(129, 140, 248, .55); }
+.mx-btn-primary { flex: 1; color: #fff; border-color: transparent; background: linear-gradient(135deg, #7c3aed, #4f46e5); box-shadow: 0 10px 26px rgba(79, 70, 229, .32); }
+.mx-sessions { display: flex; align-items: center; justify-content: center; gap: .6rem; font-size: .75rem; color: #94a3b8; }
+.mx-dots { display: inline-flex; gap: .25rem; }
+.mx-dots i { width: .5rem; height: .5rem; border-radius: 50%; background: linear-gradient(135deg, #a78bfa, #22d3ee); box-shadow: 0 0 8px rgba(167, 139, 250, .6); animation: mx-dot-pop .4s var(--mx-ease-spring) both; }
+.mx-pill { position: fixed; right: 1rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); z-index: 45; display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .85rem .35rem .4rem;
+    border-radius: 999px; font-size: .8125rem; font-weight: 800; color: #fff; background: rgba(15, 23, 42, .92); border: 1px solid rgba(129, 140, 248, .35); box-shadow: 0 12px 34px rgba(0, 0, 0, .45);
+    opacity: 0; transform: translateY(12px) scale(.94); pointer-events: none; transition: opacity .3s ease, transform .4s var(--mx-ease-spring); }
+.mx-pill.show { opacity: 1; transform: none; pointer-events: auto; }
+.mx-pill svg { width: 1.75rem; height: 1.75rem; transform: rotate(-90deg); }
+.mx-pill-track { fill: none; stroke: rgba(148, 163, 184, .2); stroke-width: 4; }
+.mx-pill-bar { fill: none; stroke: #a78bfa; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; transition: stroke-dashoffset .3s linear; }
+@media (min-width: 768px) { .mx-pill { right: 1.25rem; bottom: 1.25rem; } }
+
+/* ---- Reduced motion: keep every state, drop the movement ---- */
+@media (prefers-reduced-motion: reduce) {
+    .mx-reveal { opacity: 1; transform: none; transition: none; }
+    .mx-enter, .mx-rise, .mx-msg-in, .mx-ripple, .mx-skeleton::after, .mx-dots i,
+    #cd-days.mx-tick, #cd-hours.mx-tick, #cd-minutes.mx-tick, #cd-seconds.mx-tick,
+    #ai-loading:not(.hidden), #ai-loading #ai-loader-text { animation: none !important; }
+    .mx-spark-line { animation: none; stroke-dashoffset: 0; }
+    .mx-spark-area { animation: none; opacity: 1; }
+    .mx-spark-dot { animation: none; }
+    .mx-spark-ping { display: none; }
+    .mx-glider, .mx-ring-bar, .mx-dial-bar, .mx-pill-bar, .mx-panel, .mx-pill, .mx-modal { transition: none !important; }
+    button:not(:disabled):active { scale: 1; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
